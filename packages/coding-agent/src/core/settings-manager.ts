@@ -12,8 +12,8 @@ import { DEFAULT_HTTP_IDLE_TIMEOUT_MS, parseHttpIdleTimeoutMs } from "./http-dis
 export interface CompactionSettings {
 	enabled?: boolean; // default: true
 	reserveTokens?: number; // default: 16384
-	keepRecentTokens?: number; // default: 20000
-	compactAtTokens?: number; // default: unset - absolute context size that triggers compaction ahead of the reserve-based threshold
+	keepRecentTokens?: number; // default: 40000 (fork; upstream 20000)
+	compactAtTokens?: number; // default: 200000 (fork) - absolute context size that triggers compaction ahead of the reserve-based threshold
 }
 
 export interface BranchSummarySettings {
@@ -784,11 +784,11 @@ export class SettingsManager {
 	}
 
 	getCompactionKeepRecentTokens(): number {
-		return this.settings.compaction?.keepRecentTokens ?? 20000;
+		return this.settings.compaction?.keepRecentTokens ?? 40000;
 	}
 
 	getCompactionCompactAtTokens(): number | undefined {
-		return this.settings.compaction?.compactAtTokens;
+		return this.settings.compaction?.compactAtTokens ?? 200000;
 	}
 
 	getCompactionSettings(): { enabled: boolean; reserveTokens: number; keepRecentTokens: number; compactAtTokens?: number } {

@@ -5,11 +5,12 @@
  * line to `mem/INDEX.md`, which the agent is told about at the start of each run. The agent can
  * then grep its own past work (via the `mem` tool) rather than rediscovering it.
  *
- * When compaction fires is pi's business: set `compaction.compactAtTokens` in settings.json to
- * trigger ahead of the reserve-based threshold (the fork also checks at turn boundaries, so long
- * runs compact mid-run). This extension decides what happens at that trigger: ask the user, write
- * the record from the live context, respect a "no" for a full askEveryTokens interval, and stop
- * asking once headroom drops to the force floor.
+ * When compaction fires is pi's business: `compaction.compactAtTokens` in settings.json (fork
+ * default 200000) triggers ahead of the reserve-based threshold, and the fork also checks at turn
+ * boundaries, so long runs compact mid-run. This extension decides what happens at that trigger:
+ * write the record from the live context and compact silently. Set `confirmThreshold: true` to be
+ * asked first; a "no" is then respected for a full askEveryTokens interval, until headroom drops
+ * to the force floor.
  *
  * Configuration lives in `<agent-dir>/mem.json`, overlaid by `<cwd>/.pi/mem.json` for trusted
  * projects.
@@ -69,7 +70,7 @@ type DecisionAction = "accepted" | "rejected" | "throttled" | "automatic" | "fai
 
 const DEFAULT_CONFIG: Config = {
 	memDir: "mem",
-	confirmThreshold: true,
+	confirmThreshold: false,
 	askEveryTokens: 100_000,
 	summaryMaxTokens: undefined,
 	forceHeadroomTokens: undefined,
