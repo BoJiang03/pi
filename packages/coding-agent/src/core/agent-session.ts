@@ -542,10 +542,33 @@ export class AgentSession {
 			const previousSnapshot = await previousPrepareNextTurnWithContext?.(turn, signal);
 			const previousContext = previousSnapshot?.context ?? turn.context;
 
+			// Mid-run compaction check. The post-run check in _handlePostAgentRun leaves the whole
+			// agent run unguarded: a long run can blow past the threshold (or the window itself) with
+			// nothing watching. The turn boundary is the one place the loop accepts a replacement
+			// context, so re-run the threshold check here. Only healthy toolUse boundaries qualify:
+			// error/aborted turns never reach this hook, and length/overflow turns stay with the
+			// post-run path, whose compact-and-retry depends on agent.continue().
+			let compactedMessages: AgentMessage[] | undefined;
+			if (turn.message.role === "assistant" && turn.message.stopReason === "toolUse" && !this._midRunCompactionActive) {
+				this._midRunCompactionActive = true;
+				try {
+					// _runAutoCompaction's boolean means "continue the run", not "compacted", so detect
+					// compaction by the state-array replacement it performs.
+					const before = this.agent.state.messages;
+					await this._checkCompaction(turn.message);
+					if (this.agent.state.messages !== before) {
+						compactedMessages = this.agent.state.messages.slice();
+					}
+				} finally {
+					this._midRunCompactionActive = false;
+				}
+			}
+
 			return {
 				...previousSnapshot,
 				context: {
 					...previousContext,
+					...(compactedMessages ? { messages: compactedMessages } : {}),
 					systemPrompt: this._systemPromptOverride ?? this._baseSystemPrompt,
 					tools: this.agent.state.tools.slice(),
 				},
@@ -554,6 +577,9 @@ export class AgentSession {
 			};
 		};
 	}
+
+	/** Reentrancy guard for the turn-boundary compaction check. */
+	private _midRunCompactionActive = false;
 
 	// =========================================================================
 	// Event Subscription

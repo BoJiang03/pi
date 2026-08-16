@@ -68,8 +68,12 @@ describe("issue #7253: manual compaction during an active response", () => {
 		releaseSecondResponse();
 		await Promise.all([promptPromise, compactExpectation]);
 
-		expect(harness.eventsOfType("compaction_start").map((event) => event.reason)).toEqual(["manual"]);
-		expect(harness.eventsOfType("compaction_end").map((event) => event.reason)).toEqual(["manual"]);
-		expect(harness.sessionManager.getEntries().filter((entry) => entry.type === "compaction")).toHaveLength(1);
+		// Fork behavior: the turn-boundary check compacts as soon as the first turn crosses the
+		// threshold, so one threshold compaction legitimately precedes the manual one. The point of
+		// the regression stands: the stale pre-manual threshold state must not fire an extra
+		// compaction after the manual one.
+		expect(harness.eventsOfType("compaction_start").map((event) => event.reason)).toEqual(["threshold", "manual"]);
+		expect(harness.eventsOfType("compaction_end").map((event) => event.reason)).toEqual(["threshold", "manual"]);
+		expect(harness.sessionManager.getEntries().filter((entry) => entry.type === "compaction")).toHaveLength(2);
 	});
 });
