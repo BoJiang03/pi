@@ -13,6 +13,7 @@ export interface CompactionSettings {
 	enabled?: boolean; // default: true
 	reserveTokens?: number; // default: 16384
 	keepRecentTokens?: number; // default: 20000
+	compactAtTokens?: number; // default: unset - absolute context size that triggers compaction ahead of the reserve-based threshold
 }
 
 export interface BranchSummarySettings {
@@ -786,11 +787,16 @@ export class SettingsManager {
 		return this.settings.compaction?.keepRecentTokens ?? 20000;
 	}
 
-	getCompactionSettings(): { enabled: boolean; reserveTokens: number; keepRecentTokens: number } {
+	getCompactionCompactAtTokens(): number | undefined {
+		return this.settings.compaction?.compactAtTokens;
+	}
+
+	getCompactionSettings(): { enabled: boolean; reserveTokens: number; keepRecentTokens: number; compactAtTokens?: number } {
 		return {
 			enabled: this.getCompactionEnabled(),
 			reserveTokens: this.getCompactionReserveTokens(),
 			keepRecentTokens: this.getCompactionKeepRecentTokens(),
+			compactAtTokens: this.getCompactionCompactAtTokens(),
 		};
 	}
 

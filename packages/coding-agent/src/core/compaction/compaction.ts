@@ -127,6 +127,8 @@ export interface CompactionSettings {
 	enabled: boolean;
 	reserveTokens: number;
 	keepRecentTokens: number;
+	/** Absolute context size that triggers compaction ahead of the reserve-based threshold. */
+	compactAtTokens?: number;
 }
 
 export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
@@ -234,6 +236,7 @@ export function estimateContextTokens(messages: AgentMessage[]): ContextUsageEst
  */
 export function shouldCompact(contextTokens: number, contextWindow: number, settings: CompactionSettings): boolean {
 	if (!settings.enabled) return false;
+	if (settings.compactAtTokens !== undefined && contextTokens > settings.compactAtTokens) return true;
 	return contextTokens > contextWindow - settings.reserveTokens;
 }
 

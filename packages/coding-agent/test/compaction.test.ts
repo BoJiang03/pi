@@ -283,6 +283,20 @@ describe("shouldCompact", () => {
 		expect(shouldCompact(89000, 100000, settings)).toBe(false);
 	});
 
+	it("should honor an absolute compactAtTokens ahead of the reserve threshold", () => {
+		const settings: CompactionSettings = {
+			enabled: true,
+			reserveTokens: 10000,
+			keepRecentTokens: 20000,
+			compactAtTokens: 50000,
+		};
+
+		expect(shouldCompact(50001, 100000, settings)).toBe(true);
+		expect(shouldCompact(50000, 100000, settings)).toBe(false);
+		// The reserve-based threshold still applies on windows smaller than compactAtTokens.
+		expect(shouldCompact(35000, 40000, settings)).toBe(true);
+	});
+
 	it("should return false when disabled", () => {
 		const settings: CompactionSettings = {
 			enabled: false,
