@@ -241,6 +241,10 @@ export function createMonitorExtension(pi: ExtensionAPI, overrides: MonitorOverr
 		description:
 			'Watch a long-running process in the background. Actions: start spawns a shell command whose stdout lines are injected into the conversation as [monitor #N] events (lines within 200ms are batched into one event; stderr goes only to the log file); stop kills a monitor by id; list shows active monitors. Use an unbounded command (tail -f, inotifywait -m, a polling while-true loop) to be notified on every occurrence, or a command that exits when a condition holds (until grep -q ...; do sleep 1; done) for a single completion event. Every pipe stage must flush per line (grep needs --line-buffered). Filter to exactly the lines worth reacting to — cover failure signatures too, not just success — because monitors emitting more than 20 events per minute are auto-stopped. Non-persistent monitors are killed after timeoutSeconds (default 300).',
 		promptSnippet: "monitor: watch background processes; their stdout lines arrive as events in the conversation",
+		promptGuidelines: [
+			"Do not block bash on long-running or watch-style commands (dev servers, tail -f, polling a build/CI/deploy). Start a monitor instead and keep working — its stdout lines reach you automatically as [monitor #N] events, and you can read the log file for full output.",
+			"When a monitor watches a job for an outcome, make its filter match every terminal state (failure signatures, crashes, non-zero exits), not just the success marker — a success-only filter stays silent when the process dies, and silence looks identical to still-running.",
+		],
 		parameters: Type.Object({
 			action: StringEnum(["start", "stop", "list"] as const),
 			command: Type.Optional(Type.String({ description: "Shell command to run (start). Each stdout line becomes an event; exit ends the monitor." })),
